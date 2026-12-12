@@ -22,6 +22,12 @@
     defaultYear: '2026-27',
     years,
     defaultHours: 40,
+    verified: '2026-12-12',
+    official: ['Inland Revenue', 'https://www.ird.govt.nz/'],
+    sources: [
+      ['IRD ACC earners’ levy rates', 'https://www.ird.govt.nz/income-tax/income-tax-for-individuals/acc-clients-and-carers/acc-earners-levy-rates'],
+      ['NZ tax rates 2026–27', 'https://nztax.tools/tax-rates/'],
+    ],
     options: [
       { id: 'ks', label: 'KiwiSaver', type: 'select', default: '3.5',
         choices: [['0', 'Not a member'], ['3', '3%'], ['3.5', '3.5% (default)'], ['4', '4%'], ['6', '6%'], ['8', '8%'], ['10', '10%']] },
@@ -29,11 +35,13 @@
       { id: 'ietc', label: 'Independent earner tax credit (ME code)', type: 'check', default: false },
     ],
     calc(G, o, R) {
+      const steps = [['Tax from the brackets', bracketTax(G, R.brackets)]];
       let tax = bracketTax(G, R.brackets);
       if (o.ietc) {
         const e = R.ietc;
         const c = G < e.from || G > e.to ? 0 : G <= e.full ? e.amount : pos(e.amount - e.abate * (G - e.full));
         tax = pos(tax - c);
+        steps.push(['Independent earner tax credit', -c]);
       }
       const ksRate = (+o.ks || 0) / 100;
       const items = [
@@ -47,6 +55,7 @@
         taxable: G,
         items,
         employer: ksRate ? [{ key: 'eks', label: 'Employer KiwiSaver (before ESCT)', amount: G * R.employerKs }] : [],
+        working: { schedule: R.brackets, income: G, steps: steps.concat([['ACC levy: 1.75% up to $' + R.acc.max.toLocaleString('en-NZ'), R.acc.rate * Math.min(G, R.acc.max)]]) },
         notes: ['Assumes tax code M (main job, no secondary income).'],
       };
     },

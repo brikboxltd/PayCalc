@@ -57,6 +57,13 @@
     defaultYear: '2026',
     years,
     defaultHours: 37.5,
+    verified: '2026-12-12',
+    official: ['CRA payroll deductions calculator', 'https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html'],
+    sources: [
+      ['CRA tax rates 2026', 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html'],
+      ['TaxTips 2026 credits', 'https://www.taxtips.ca/nrcredits/tax-credits-2026.htm'],
+      ['BDO Tax Facts 2026 (CPP, EI)', 'https://www.bdo.ca/getmedia/a7f6cef3-e48c-475c-964c-3a5c92af9726/Tax-Facts-2026.pdf'],
+    ],
     regions: Object.entries(prov).map(([k, p]) => [k, p.name]),
     defaultRegion: 'ON',
     options: [
@@ -95,6 +102,15 @@
         base: G,
         taxable,
         items,
+        working: {
+          schedule: R.fed, income: taxable,
+          steps: [
+            ['Taxable income (after RRSP and enhanced CPP)', taxable],
+            ['Federal tax from the brackets', bracketTax(taxable, R.fed)],
+            ['Federal credits at 14% (basic personal amount, CPP, EI, employment amount)', -(bracketTax(taxable, R.fed) - fed)],
+            [p.name + ' tax from its brackets, less credits at ' + (pRate * 100).toFixed(2) + '%' + (p.surtax ? ', plus surtax' : ''), provTax],
+          ],
+        },
         employer: [{ key: 'ecpp', label: 'Employer CPP + EI', amount: cpp + cpp2 + ei * 1.4 }],
         notes: [
           'Quebec is not supported yet. Low-income provincial reductions (e.g. Ontario, BC) are not applied.',

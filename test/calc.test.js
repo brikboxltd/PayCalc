@@ -44,7 +44,7 @@ eq('US $100k medicare', item(r, 'med'), 1450);
 eq('US $300k SS capped', item(calc('us', 300000, { k401: 0 }), 'ss'), 0.062 * 184500);
 eq('US $300k medicare + addl', item(calc('us', 300000, { k401: 0 }), 'med'), 4350 + 900);
 eq('US CA $100k state', item(calc('us', 100000, { k401: 0 }, { region: 'CA' }), 'state'),
-  P.bracketTax(100000 - 5540, P.countries.us.years['2026'].states.CA.b) - 153);
+  P.bracketTax(100000 - 5900, P.countries.us.years['2026'].states.CA.b) - 158);
 eq('US IL $100k state', item(calc('us', 100000, { k401: 0 }, { region: 'IL' }), 'state'), 0.0495 * (100000 - 2925));
 eq('US MFJ $100k fed', item(calc('us', 100000, { k401: 0, filing: 'mfj' }), 'tax'), 2480 + 0.12 * (67800 - 24800));
 

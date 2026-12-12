@@ -35,7 +35,26 @@ node test/calc.test.js
 
 A new tax year is usually just a new key in that country's `years` object.
 
+## How we keep the figures right
+
+- **Unit tests** (`test/calc.test.js`) check each rule against hand-worked examples from the official rates.
+- **Cross-checks** (`test/crosscheck.test.js`) compare 364 UK and US figures (income tax, NI, federal and
+  16 states, Social Security, Medicare) with [PolicyEngine](https://policyengine.org), an independent
+  open-source tax model. Anything off by more than $1 fails, unless it is on the short, explained list of
+  known differences (mostly refundable low-income credits we don't model yet). Regenerate the reference
+  figures with `tools/policyengine_refs.py`.
+- **Sources and "last verified" dates** live in each country file and are shown on the page.
+- **Watcher**: `.github/workflows/watch-tax-pages.yml` runs monthly, and weekly in budget months.
+  It reads every source page, compares the figures on it with the last run and opens a GitHub issue
+  listing what changed, for a person to review.
+- **Show the working**: the page shows the bracket table and each offset or credit used, plus a
+  "Report an issue" link that pre-fills the inputs.
+
+Australia, Canada and New Zealand have no open-source reference model of good quality yet, so they are
+checked against the official published rates and formulas only. Adding fixtures captured from the
+official calculators (ATO, CRA PDOC, IRD) is on the roadmap.
+
 ## Accuracy
 
-Figures are estimates of annual tax for a single employee with no other income, not tax advice.
-Each country file lists its sources and the assumptions are shown on the page.
+Figures are estimates of annual tax for a single employee with no other income. They are not tax,
+legal or financial advice. Each country file lists its sources and the assumptions are shown on the page.

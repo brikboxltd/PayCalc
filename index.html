@@ -65,6 +65,14 @@ tr.emp td{color:var(--mute);font-size:14px}
 .rise b{display:block;font-size:24px}
 svg{display:block;width:100%;height:300px}
 svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute)}
+.disc{margin:0;font-size:14px;opacity:.95;max-width:60ch}
+.work{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.steps b{white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.on td{background:color-mix(in srgb,var(--em) 18%,transparent);font-weight:700}
+.issue{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:2px solid var(--ink);font-weight:700;text-decoration:none}
 .notes{color:var(--mute);font-size:14px;max-width:70ch}
 .notes li{margin-bottom:4px}
 button.copy{font:inherit;font-weight:700;min-height:44px;padding:0 18px;background:var(--ink);color:var(--bg);border:0;cursor:pointer}
@@ -107,6 +115,7 @@ a{color:inherit}
     </div>
     <div class="split" id="split" role="img"></div>
     <div class="legend" id="legend"></div>
+    <p class="disc">An estimate, not tax or financial advice. Your payslip can differ because of withholding rules, other income or offsets. Check with <a id="official" rel="noopener" target="_blank" href="#">the official calculator</a> or a registered tax adviser.</p>
   </div>
 </section>
 
@@ -140,11 +149,22 @@ a{color:inherit}
 
 <section class="band">
   <div class="wrap">
+    <h2>How this was worked out</h2>
+    <div class="work">
+      <div><div class="scroll"><table id="sched"></table></div></div>
+      <div><ul class="steps" id="steps"></ul>
+        <p style="margin-top:20px">Spotted a figure that looks wrong? <a class="issue" id="issue" rel="noopener" target="_blank" href="#">Report an issue</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
     <h2>Assumptions and sources</h2>
     <ul class="notes" id="notes"></ul>
   </div>
 </section>
-<footer class="band" style="padding-block:20px"><div class="wrap">Estimates only, not tax advice. Rules checked December 2026.</div></footer>
+<footer class="band" style="padding-block:20px"><div class="wrap">PayCalc gives estimates for general information only. It is not tax, legal or financial advice, and it does not account for your full circumstances. Confirm important decisions with the relevant tax authority or a registered tax adviser.</div></footer>
 
 <script src="src/engine.js"></script>
 <script src="src/countries/au.js"></script>
@@ -157,13 +177,6 @@ a{color:inherit}
 const P = window.PayCalc, $ = (id) => document.getElementById(id);
 const ORDER = ['au', 'uk', 'us', 'ca', 'nz'];
 const SAMPLE = { au: 95000, uk: 45000, us: 85000, ca: 80000, nz: 75000 };
-const SOURCES = {
-  au: [['ATO tax rates', 'https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents'], ['ATO study loan thresholds', 'https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds'], ['ATO Medicare levy reduction', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners']],
-  uk: [['GOV.UK income tax rates', 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past'], ['LITRG tax and NIC rates', 'https://www.litrg.org.uk/resources/tax-and-national-insurance-contribution-rates']],
-  us: [['IRS 2026 adjustments', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'], ['Tax Foundation state rates 2026', 'https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/'], ['IRS Topic 751', 'https://www.irs.gov/taxtopics/tc751']],
-  ca: [['CRA tax rates 2026', 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html'], ['TaxTips 2026 credits', 'https://www.taxtips.ca/nrcredits/tax-credits-2026.htm']],
-  nz: [['IRD ACC levy rates', 'https://www.ird.govt.nz/income-tax/income-tax-for-individuals/acc-clients-and-carers/acc-earners-levy-rates'], ['NZ tax rates 2026–27', 'https://nztax.tools/tax-rates/']],
-};
 const VIEWS = [['year', 'Year', 1], ['month', 'Month', 12], ['fortnight', 'Fortnight', 26], ['week', 'Week', 52], ['day', 'Day', 0], ['hour', 'Hour', 0]];
 const COL = { net: 'var(--em)', tax: 'var(--tax)', levy: 'var(--levy)', deduction: 'var(--ded)' };
 const esc = (s) => String(s).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
@@ -259,9 +272,23 @@ function render() {
   } else $('riseOut').innerHTML = '<div><small>Enter a new pay to see how much of the rise reaches your account.</small></div>';
 
   const yr = c.years[r.year];
-  $('notes').innerHTML = [`${esc(c.name)}, ${esc(yr.label)}.`].concat(r.notes.map(esc))
-    .concat(['Sources: ' + SOURCES[c.id].map(([n, u]) => `<a href="${u}" rel="noopener" target="_blank">${esc(n)}</a>`).join(', ') + '.'])
+  const verified = new Date(c.verified + 'T12:00:00').toLocaleDateString(c.locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  $('notes').innerHTML = [`${esc(c.name)}, ${esc(yr.label)}. Rules last verified against official sources on ${esc(verified)}.`].concat(r.notes.map(esc))
+    .concat(['Sources: ' + c.sources.map(([n, u]) => `<a href="${u}" rel="noopener" target="_blank">${esc(n)}</a>`).join(', ') + '.'])
     .map((t) => `<li>${t}</li>`).join('');
+  $('official').href = c.official[1]; $('official').textContent = c.official[0];
+
+  const w = r.working, sch = w.schedule;
+  $('sched').innerHTML = `<thead><tr><th>Income band</th><th>Rate</th><th>Your income in band</th><th>Tax</th></tr></thead><tbody>` +
+    sch.map(([from, rate], i) => {
+      const to = i + 1 < sch.length ? sch[i + 1][0] : Infinity;
+      const inBand = Math.max(0, Math.min(w.income, to) - from);
+      const on = w.income > from && w.income <= to;
+      return `<tr class="${on ? 'on' : ''}"><td>${fmt(from, 0)} ${to === Infinity ? 'and over' : '– ' + fmt(to, 0)}</td><td>${(rate * 100).toFixed(rate * 1000 % 1 ? 2 : 1)}%</td><td>${fmt(inBand, 0)}</td><td>${fmt(inBand * rate, 0)}</td></tr>`;
+    }).join('') + '</tbody>';
+  $('steps').innerHTML = w.steps.map(([l, a]) => `<li><span>${esc(l)}</span><b>${a < 0 ? '−' : ''}${fmt(Math.abs(a), 0)}</b></li>`).join('');
+  const body = `Country: ${c.name}\nTax year: ${yr.label}${s.region ? '\nRegion: ' + s.region : ''}\nPay: ${s.amount} per ${s.period}\nOptions: ${JSON.stringify(s.opts)}\n\nPayCalc take-home: ${fmt(r.net, 2)} a year\n\nWhat looks wrong, and what figure did you expect (and from where)?\n`;
+  $('issue').href = 'https://github.com/brikboxltd/paycalc/issues/new?title=' + encodeURIComponent('Figure check: ' + c.name) + '&body=' + encodeURIComponent(body);
 
   last = { r, gross, fmt, per, c, s };
   draw();

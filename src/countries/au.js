@@ -54,6 +54,14 @@
     defaultYear: '2026-27',
     years,
     defaultHours: 38,
+    verified: '2026-12-12',
+    official: ['ATO calculators', 'https://www.ato.gov.au/calculators-and-tools'],
+    sources: [
+      ['ATO resident tax rates', 'https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents'],
+      ['ATO study loan thresholds', 'https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds'],
+      ['ATO Medicare levy reduction', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners'],
+      ['ATO Medicare levy surcharge', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income,-thresholds-and-rates'],
+    ],
     options: [
       { id: 'residency', label: 'Residency', type: 'select', default: 'resident',
         choices: [['resident', 'Australian resident'], ['nonresident', 'Foreign resident'], ['whm', 'Working holiday maker']] },
@@ -72,8 +80,15 @@
       const resident = o.residency === 'resident';
       const sched = resident ? R.resident : o.residency === 'whm' ? R.whm : R.nonResident;
 
-      let tax = bracketTax(taxable, sched);
-      if (resident) tax = pos(tax - lito(taxable, R.lito));
+      const gross = bracketTax(taxable, sched);
+      const offset = resident ? Math.min(gross, lito(taxable, R.lito)) : 0;
+      const tax = gross - offset;
+      const steps = [];
+      if (o.superIncluded) steps.push(['Package includes super, so cash salary is package ÷ ' + (1 + sr).toFixed(2), cash]);
+      if (sac) steps.push(['Salary sacrifice lowers taxable income', -sac]);
+      steps.push(['Taxable income', taxable], ['Tax from the brackets', gross]);
+      if (offset) steps.push(['Low income tax offset', -offset]);
+      if (resident) steps.push(['Medicare levy: 2% of taxable income, phased in from $' + R.medicare.lower.toLocaleString('en-AU'), medicare(taxable, R.medicare)]);
       const items = [];
       if (sac) items.push({ key: 'sac', label: 'Salary sacrifice to super', amount: sac, kind: 'deduction' });
       items.push({ key: 'tax', label: 'Income tax', amount: tax, kind: 'tax' });
@@ -91,6 +106,7 @@
         taxable,
         items: items.filter((i) => i.amount > 0 || i.key === 'tax'),
         employer: [{ key: 'super', label: 'Super (employer + sacrifice)', amount: cash * sr + sac }],
+        working: { schedule: sched, income: taxable, steps },
         notes: [
           'Medicare levy low-income thresholds use the latest published (2025–26) figures.',
           'Pay-as-you-go withholding can differ slightly from your end-of-year tax.',

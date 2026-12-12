@@ -27,6 +27,13 @@
     defaultYear: '2026-27',
     years,
     defaultHours: 37.5,
+    verified: '2026-12-12',
+    official: ['HMRC income tax estimator', 'https://www.gov.uk/estimate-income-tax'],
+    sources: [
+      ['GOV.UK income tax rates', 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past'],
+      ['LITRG tax and NIC rates 2026/27', 'https://www.litrg.org.uk/resources/tax-and-national-insurance-contribution-rates'],
+      ['HMRC student loan collection 2026/27', 'https://www.gov.uk/government/publications/payroll-technical-specifications-student-loans/collection-of-student-loans-from-6-april-2026'],
+    ],
     regions: [['ruk', 'England, Wales & NI'], ['scotland', 'Scotland']],
     defaultRegion: 'ruk',
     options: [
@@ -61,6 +68,15 @@
         taxable,
         items,
         employer: [{ key: 'epen', label: 'Employer pension', amount: G * pos(+o.employerPension || 0) / 100 }],
+        working: {
+          schedule: region === 'scotland' ? R.scotland : R.ruk, income: taxable,
+          steps: [
+            ...(pension ? [['Pension by salary sacrifice', -pension]] : []),
+            ['Personal allowance' + (pa < R.pa ? ' (reduced by £1 for every £2 over £100,000)' : ''), pa],
+            ['Taxable income (bands below start after the allowance)', taxable],
+            ['National Insurance: 8% from £12,570 to £50,270, 2% above', ni],
+          ],
+        },
         notes: ['Assumes tax code 1257L, no other income, and pension by salary sacrifice.'],
       };
     },
