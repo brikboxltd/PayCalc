@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayCalc take-home pay</title>
+<meta name="claude:search" content="A free take-home pay and income tax calculator for Australia, the United Kingdom, the United States, Canada and New Zealand. Enter a salary or hourly rate and see income tax, social levies, pension or super and student loan repayments per year, month, fortnight and week. Shows effective and marginal rates, a pay-rise comparison and a take-home chart, like a salary or paycheck calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a0a0a,#eef7f2);--mute:light-dark(#555,#9fb8ab);--line:light-dark(#e3e3e3,#1d3a2c);--em:#00a86b;--emd:light-dark(#00a86b,#00704a);--pink:light-dark(#ffd6e0,#3a1d26);--field:light-dark(#fff,#0b2218);--tax:light-dark(#0a0a0a,#eef7f2);--levy:light-dark(#e2557a,#ff8fae);--ded:light-dark(#8a6cff,#b6a4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:18px;border-bottom:2px solid var(--ink)}
+header b{font-size:26px;font-weight:800;letter-spacing:-.02em}
+header span{color:var(--mute)}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 16px;font-weight:800}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);border-bottom:2px solid var(--ink)}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px 16px;align-content:start}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+label.wide{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:2px solid var(--ink);border-radius:0;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--em)}
+.money{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px;align-items:end}
+.amount input{font-size:24px;font-weight:700;padding:6px 10px}
+.res{background:var(--emd);color:#fff;display:grid;align-content:start;gap:18px}
+.res .k{font-size:15px;opacity:.9}
+.big{font-size:clamp(48px,8vw,96px);font-weight:800;line-height:1;letter-spacing:-.03em}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;background:transparent;color:#fff;border:2px solid #fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:#04140d;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats div{border-top:2px solid rgba(255,255,255,.6);padding-top:8px}
+.stats b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1}
+.stats small{font-size:13px;opacity:.9}
+.split{display:flex;height:34px;border:2px solid #fff;background:#fff;gap:2px}
+.split i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid #fff}
+.pink{background:var(--pink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:10em}
+thead th{font-size:14px;font-weight:700;border-bottom:2px solid var(--ink)}
+tr.net td{font-weight:800;font-size:18px;border-top:2px solid var(--ink);border-bottom:0}
+tr.emp td{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar div{height:18px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.bar i{display:block;height:100%;background:var(--c)}
+.rise{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.rise div{background:var(--bg);padding:14px;border:2px solid var(--ink)}
+.rise b{display:block;font-size:24px}
+svg{display:block;width:100%;height:300px}
+svg text{font:13px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute)}
+.notes{color:var(--mute);font-size:14px;max-width:70ch}
+.notes li{margin-bottom:4px}
+button.copy{font:inherit;font-weight:700;min-height:44px;padding:0 18px;background:var(--ink);color:var(--bg);border:0;cursor:pointer}
+footer{border-top:2px solid var(--ink);color:var(--mute);font-size:14px}
+a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0"><header class="wrap"><b>PayCalc</b><span>Free take-home pay calculator · no sign-up, no ads</span></header></div>
+
+<section class="top">
+  <div class="band">
+    <div class="wrap" style="max-width:620px;margin-inline:auto 0">
+      <h1>What you actually take home</h1>
+      <p style="margin:0 0 20px;color:var(--mute)">Pick your country, enter your pay, and see every deduction.</p>
+      <form id="f" autocomplete="off">
+        <label>Country<select id="country"></select></label>
+        <label id="regionWrap">Region<select id="region"></select></label>
+        <label>Tax year<select id="year"></select></label>
+        <div class="money wide">
+          <label class="amount">Pay<input id="amount" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label>Per<select id="period">
+            <option value="year">Year</option><option value="month">Month</option><option value="fortnight">Fortnight</option>
+            <option value="week">Week</option><option value="day">Day</option><option value="hour">Hour</option></select></label>
+        </div>
+        <label>Hours per week<input id="hours" type="number" inputmode="decimal" min="1" max="100" step="0.5"></label>
+        <label>Days per week<input id="days" type="number" inputmode="decimal" min="1" max="7" step="0.5"></label>
+        <div id="opts" style="display:contents"></div>
+      </form>
+    </div>
+  </div>
+  <div class="band res" aria-live="polite">
+    <div class="tabs" id="tabs"></div>
+    <div><div class="k" id="netLabel">Take-home pay</div><div class="big" id="net">–</div></div>
+    <div class="stats">
+      <div><b id="taxTotal">–</b><small>Taken in tax and levies</small></div>
+      <div><b id="eff">–</b><small>Effective rate</small></div>
+      <div><b id="marg">–</b><small>Marginal rate on the next dollar</small></div>
+    </div>
+    <div class="split" id="split" role="img"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap grid2">
+    <div>
+      <h2>Every deduction, every pay period</h2>
+      <div class="scroll"><table id="tbl"></table></div>
+      <p style="margin-top:16px"><button class="copy" id="copy" type="button">Copy summary</button> <span id="copied" class="notes"></span></p>
+    </div>
+    <div>
+      <h2>Where each dollar of gross goes</h2>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band pink">
+  <div class="wrap grid2">
+    <div>
+      <h2>Take-home across salaries</h2>
+      <svg id="chart" aria-label="Take-home pay against gross salary"></svg>
+    </div>
+    <div>
+      <h2>Thinking about a pay rise?</h2>
+      <label>New pay, same period as above<input id="rise" type="number" inputmode="decimal" min="0" step="any"></label>
+      <div class="rise" id="riseOut"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Assumptions and sources</h2>
+    <ul class="notes" id="notes"></ul>
+  </div>
+</section>
+<footer class="band" style="padding-block:20px"><div class="wrap">Estimates only, not tax advice. Rules checked December 2026.</div></footer>
+
+<script src="src/engine.js"></script>
+<script src="src/countries/au.js"></script>
+<script src="src/countries/uk.js"></script>
+<script src="src/countries/us.js"></script>
+<script src="src/countries/ca.js"></script>
+<script src="src/countries/nz.js"></script>
+<script>
+{
+const P = window.PayCalc, $ = (id) => document.getElementById(id);
+const ORDER = ['au', 'uk', 'us', 'ca', 'nz'];
+const SAMPLE = { au: 95000, uk: 45000, us: 85000, ca: 80000, nz: 75000 };
+const SOURCES = {
+  au: [['ATO tax rates', 'https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents'], ['ATO study loan thresholds', 'https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds'], ['ATO Medicare levy reduction', 'https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners']],
+  uk: [['GOV.UK income tax rates', 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past'], ['LITRG tax and NIC rates', 'https://www.litrg.org.uk/resources/tax-and-national-insurance-contribution-rates']],
+  us: [['IRS 2026 adjustments', 'https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill'], ['Tax Foundation state rates 2026', 'https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/'], ['IRS Topic 751', 'https://www.irs.gov/taxtopics/tc751']],
+  ca: [['CRA tax rates 2026', 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html'], ['TaxTips 2026 credits', 'https://www.taxtips.ca/nrcredits/tax-credits-2026.htm']],
+  nz: [['IRD ACC levy rates', 'https://www.ird.govt.nz/income-tax/income-tax-for-individuals/acc-clients-and-carers/acc-earners-levy-rates'], ['NZ tax rates 2026–27', 'https://nztax.tools/tax-rates/']],
+};
+const VIEWS = [['year', 'Year', 1], ['month', 'Month', 12], ['fortnight', 'Fortnight', 26], ['week', 'Week', 52], ['day', 'Day', 0], ['hour', 'Hour', 0]];
+const COL = { net: 'var(--em)', tax: 'var(--tax)', levy: 'var(--levy)', deduction: 'var(--ded)' };
+const esc = (s) => String(s).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
+
+let st = { country: 'au', view: 'year', per: {} };
+try { Object.assign(st, JSON.parse(localStorage.getItem('paycalc') || '{}')); } catch (e) {}
+if (!P.countries[st.country]) st.country = 'au';
+const save = () => { try { localStorage.setItem('paycalc', JSON.stringify(st)); } catch (e) {} };
+const cur = () => {
+  const c = P.countries[st.country];
+  return (st.per[c.id] ||= { amount: SAMPLE[c.id], period: 'year', hours: c.defaultHours, days: 5, year: c.defaultYear, region: c.defaultRegion, opts: P.defaultsFor(c), rise: '' });
+};
+
+$('country').innerHTML = ORDER.map((k) => `<option value="${k}">${esc(P.countries[k].name)}</option>`).join('');
+
+function fill() {
+  const c = P.countries[st.country], s = cur();
+  $('country').value = c.id;
+  $('year').innerHTML = Object.entries(c.years).map(([k, y]) => `<option value="${k}">${esc(y.label)}</option>`).join('');
+  $('year').value = s.year in c.years ? s.year : c.defaultYear;
+  $('regionWrap').hidden = !c.regions;
+  $('regionWrap').firstChild.textContent = c.id === 'us' ? 'State' : c.id === 'ca' ? 'Province' : 'Region';
+  $('region').innerHTML = (c.regions || []).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  if (c.regions) $('region').value = s.region;
+  $('amount').value = s.amount; $('period').value = s.period; $('hours').value = s.hours; $('days').value = s.days; $('rise').value = s.rise;
+  $('opts').innerHTML = c.options.map((o) => {
+    const v = s.opts[o.id] ?? o.default, id = 'o_' + o.id;
+    const help = o.help ? ` title="${esc(o.help)}"` : '';
+    if (o.type === 'check') return `<label class="chk"${help}><input type="checkbox" id="${id}" ${v ? 'checked' : ''}>${esc(o.label)}</label>`;
+    if (o.type === 'select') return `<label${help}>${esc(o.label)}<select id="${id}">${o.choices.map(([k, n]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    return `<label${help}>${esc(o.label)}<input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${esc(v)}"></label>`;
+  }).join('');
+}
+
+function read() {
+  const c = P.countries[st.country], s = cur();
+  s.amount = +$('amount').value || 0; s.period = $('period').value; s.hours = +$('hours').value || c.defaultHours;
+  s.days = +$('days').value || 5; s.year = $('year').value; s.rise = $('rise').value;
+  if (c.regions) s.region = $('region').value;
+  for (const o of c.options) {
+    const el = $('o_' + o.id);
+    s.opts[o.id] = o.type === 'check' ? el.checked : o.type === 'select' ? el.value : +el.value || 0;
+  }
+}
+
+function input(gross) {
+  const s = cur();
+  return { country: st.country, year: s.year, region: s.region, gross, options: s.opts };
+}
+
+function render() {
+  const c = P.countries[st.country], s = cur();
+  const work = { hoursPerWeek: s.hours, daysPerWeek: s.days };
+  const gross = P.toAnnual(s.amount, s.period, work);
+  const r = P.calculate(input(gross));
+  const div = (v) => v === 'day' ? s.days * 52 : v === 'hour' ? s.hours * 52 : VIEWS.find((x) => x[0] === v)[2];
+  const fmt = (n, d) => new Intl.NumberFormat(c.locale, { style: 'currency', currency: c.currency, maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
+  const per = (n, v) => fmt(n / div(v), v === 'year' ? 0 : 2);
+  const taxes = r.items.filter((i) => i.kind !== 'deduction').reduce((a, i) => a + i.amount, 0);
+  const viewName = VIEWS.find((x) => x[0] === st.view)[1].toLowerCase();
+
+  $('tabs').innerHTML = VIEWS.map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === st.view}">${n}</button>`).join('');
+  $('netLabel').textContent = 'Take-home pay per ' + viewName;
+  $('net').textContent = per(r.net, st.view);
+  $('taxTotal').textContent = per(taxes, st.view);
+  $('eff').textContent = (r.base ? (taxes / r.base) * 100 : 0).toFixed(1) + '%';
+  $('marg').textContent = (P.marginal(input(gross)) * 100).toFixed(1) + '%';
+
+  const parts = [{ label: 'Take-home', amount: r.net, kind: 'net' }].concat(r.items.filter((i) => i.amount > 0));
+  const tot = parts.reduce((a, p) => a + Math.max(0, p.amount), 0) || 1;
+  const SC = Object.assign({}, COL, { net: '#fff', tax: '#04140d', levy: '#ff8fae', deduction: '#c9bcff' });
+  $('split').innerHTML = parts.map((p) => `<i style="width:${(Math.max(0, p.amount) / tot) * 100}%;background:${SC[p.kind]}" title="${esc(p.label)}"></i>`).join('');
+  $('split').setAttribute('aria-label', parts.map((p) => p.label + ' ' + Math.round((p.amount / tot) * 100) + '%').join(', '));
+  const kinds = [['net', 'Take-home'], ['tax', 'Income tax'], ['levy', 'Social levies'], ['deduction', 'Savings and loans']].filter(([k]) => parts.some((p) => p.kind === k));
+  $('legend').innerHTML = kinds.map(([k, n]) => `<span style="--c:${SC[k]}">${n}</span>`).join('');
+
+  const cols = VIEWS.filter((v) => v[0] !== 'day');
+  const row = (label, amt, cls = '') => `<tr class="${cls}"><td>${esc(label)}</td>${cols.map(([v]) => `<td>${per(amt, v)}</td>`).join('')}</tr>`;
+  $('tbl').innerHTML = `<thead><tr><th></th>${cols.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>` +
+    row(r.base !== gross ? 'Cash salary' : 'Gross pay', r.base) +
+    r.items.map((i) => row('− ' + i.label, i.amount)).join('') +
+    row('Take-home pay', r.net, 'net') +
+    r.employer.filter((e) => e.amount > 0).map((e) => row('+ ' + e.label + ' (paid by employer)', e.amount, 'emp')).join('') + '</tbody>';
+
+  $('bars').innerHTML = parts.map((p) => `<div class="bar" style="--c:${COL[p.kind]}"><span>${esc(p.label)}</span><div><i style="width:${(p.amount / tot) * 100}%"></i></div><b>${((p.amount / tot) * 100).toFixed(1)}%</b></div>`).join('');
+
+  const riseAmt = +s.rise;
+  if (riseAmt > 0) {
+    const g2 = P.toAnnual(riseAmt, s.period, work), r2 = P.calculate(input(g2));
+    const kept = g2 !== gross ? (r2.net - r.net) / (r2.base - r.base) : 0;
+    $('riseOut').innerHTML = [['Extra take-home per year', fmt(r2.net - r.net, 0)], ['Extra per ' + viewName, per(r2.net - r.net, st.view)], ['You keep of the rise', (kept * 100).toFixed(0) + '%']]
+      .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+  } else $('riseOut').innerHTML = '<div><small>Enter a new pay to see how much of the rise reaches your account.</small></div>';
+
+  const yr = c.years[r.year];
+  $('notes').innerHTML = [`${esc(c.name)}, ${esc(yr.label)}.`].concat(r.notes.map(esc))
+    .concat(['Sources: ' + SOURCES[c.id].map(([n, u]) => `<a href="${u}" rel="noopener" target="_blank">${esc(n)}</a>`).join(', ') + '.'])
+    .map((t) => `<li>${t}</li>`).join('');
+
+  last = { r, gross, fmt, per, c, s };
+  draw();
+  save();
+}
+
+let last = null;
+function draw() {
+  const svg = $('chart'); if (!last) return;
+  const W = svg.clientWidth || 600, H = 300, m = { l: 64, r: 14, t: 14, b: 34 };
+  const { gross, fmt, c } = last;
+  const max = Math.max(gross * 2, 50000), N = 60, pts = [];
+  for (let i = 0; i <= N; i++) { const g = (max * i) / N; pts.push([g, P.calculate(input(g)).net]); }
+  const x = (g) => m.l + (g / max) * (W - m.l - m.r), y = (v) => H - m.b - (v / max) * (H - m.t - m.b);
+  const line = pts.map(([g, n], i) => (i ? 'L' : 'M') + x(g).toFixed(1) + ' ' + y(n).toFixed(1)).join('');
+  const gap = `M${x(0)} ${y(0)}` + pts.map(([g]) => `L${x(g).toFixed(1)} ${y(g).toFixed(1)}`).join('') + pts.slice().reverse().map(([g, n]) => `L${x(g).toFixed(1)} ${y(n).toFixed(1)}`).join('') + 'Z';
+  const ticks = [0, .25, .5, .75, 1].map((f) => f * max);
+  const short = (v) => new Intl.NumberFormat(c.locale, { style: 'currency', currency: c.currency, notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  const yNow = P.calculate(input(gross)).net;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = ticks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${esc(short(t))}</text>`).join('') +
+    ticks.map((t, i) => `<text x="${x(t)}" y="${H - 10}" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}">${esc(short(t))}</text>`).join('') +
+    `<path d="${gap}" fill="var(--levy)" fill-opacity=".25"/><path d="${line}" fill="none" stroke="var(--emd)" stroke-width="3"/>` +
+    `<circle cx="${x(gross)}" cy="${y(yNow)}" r="7" fill="var(--ink)"/><text x="${Math.min(x(gross) + 10, W - 120)}" y="${y(yNow) - 12}" style="fill:var(--ink);font-weight:700">You: ${esc(short(yNow))}</text>` +
+    `<text x="${x(max * .62)}" y="${y(max * .62) - 8}" text-anchor="end">Gross pay</text>`;
+}
+const ro = new ResizeObserver(draw); ro.observe($('chart'));
+
+fill(); render();
+$('f').addEventListener('input', (e) => { if (e.target.id === 'country') return; read(); render(); });
+$('f').addEventListener('submit', (e) => e.preventDefault());
+$('country').addEventListener('change', () => { st.country = $('country').value; fill(); render(); });
+$('year').addEventListener('change', () => { read(); render(); });
+$('rise').addEventListener('input', () => { read(); render(); });
+$('tabs').addEventListener('click', (e) => { const v = e.target.dataset?.v; if (v) { st.view = v; render(); } });
+$('copy').addEventListener('click', async () => {
+  const { r, c, per } = last;
+  const lines = [`${c.name} take-home pay (${c.years[r.year].label})`, `Gross: ${per(r.base, 'year')} a year`]
+    .concat(r.items.map((i) => `${i.label}: ${per(i.amount, 'year')}`))
+    .concat([`Take-home: ${per(r.net, 'year')} a year, ${per(r.net, 'month')} a month, ${per(r.net, 'week')} a week`]);
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('copied').textContent = 'Copied.'; }
+  catch (e) { $('copied').textContent = 'Copy was blocked by the browser.'; }
+});
+}
+</script>
+</body>
+</html>
