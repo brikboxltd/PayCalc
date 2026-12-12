@@ -48,7 +48,10 @@ function figures(html) {
     if (ch.removed.length) lines.push('Figures no longer shown: ' + ch.removed.slice(0, 60).join(', '));
     lines.push('');
   }
-  if (errors.length) lines.push('### Pages that could not be read', ...errors, '');
+  // Open an issue only for real changes; unreadable pages (e.g. the ATO blocks GitHub's servers)
+  // are listed alongside, and the monthly Claude check reads those pages directly.
+  if (lines.length && errors.length) lines.push('### Pages that could not be read', ...errors, '');
+  if (!lines.length && errors.length) console.log('Could not read:\n' + errors.join('\n'));
   if (lines.length) {
     fs.writeFileSync(REPORT, `Official tax pages changed since the last check. Review each one, update the country file in src/countries/ if the rules changed, update its \`verified\` date, and re-run the tests.\n\n${lines.join('\n')}`);
     console.log(fs.readFileSync(REPORT, 'utf8'));
