@@ -6,6 +6,19 @@ Supported now: **Australia** (2026–27 and 2025–26), **United Kingdom** (2026
 **United States** (2026, federal + all 50 states and DC), **Canada** (2026, all provinces and territories except Quebec)
 and **New Zealand** (2026–27).
 
+## Payslip checker (Australia)
+
+`payslip.html` checks an Australian payslip, entirely in the browser (nothing is sent or stored):
+
+- **Tax withheld** against the ATO Schedule 1 formulas for 2026–27 (`src/au/payslip.js`).
+- **Super guarantee**: 12% of ordinary time earnings, overtime excluded, capped at the maximum contribution base.
+- **Award minimums** for the General Retail, Hospitality (General) and Clerks—Private Sector awards: ordinary,
+  evening, weekend, public holiday and overtime rates, casual loading and junior rates (`src/au/awards.js`).
+- **Net pay arithmetic**.
+
+Award rates are data with the award code, clauses and a "verified" date. They change every 1 July after the
+Annual Wage Review: update the `classes` rates and the `from`/`verified` dates, then run `node test/payslip.test.js`.
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:
@@ -18,6 +31,7 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ```sh
 node test/calc.test.js
+node test/payslip.test.js
 ```
 
 ## How it is built

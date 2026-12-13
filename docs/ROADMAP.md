@@ -4,10 +4,13 @@ The calculator itself stays free. Revenue comes from things people value enough 
 
 ## Pro for individuals (subscription)
 
-1. **Payslip checker** – upload a payslip (PDF or photo) and see whether tax, super/pension and loan repayments
-   were withheld correctly; flags underpaid super and wrong tax codes.
-2. **Award and penalty rates (AU)** – Modern Award lookup with overtime, weekend, night and public holiday rates;
-   roster in, expected pay out.
+1. **Payslip checker, Pro extras** – the manual AU checker is free (`payslip.html`). Pro adds: upload a payslip
+   (PDF or photo, OCR fills the form), payslip history with year-to-date missed super and underpayment totals,
+   roster in (shift times split into penalty and overtime hours), and a back-pay letter to payroll.
+   Other countries later (UK tax codes and pension auto-enrolment).
+2. **Award and penalty rates (AU)** – free now for retail, hospitality and clerks. Next: Fast Food (MA000003),
+   Restaurant (MA000119), Children's Services (MA000120), Aged Care (MA000018), SCHADS (MA000100); allowances,
+   minimum engagements and split shifts; HELP and working holiday maker withholding.
 3. **Contractor vs employee** – compare a day rate with a salary package, including leave, super/pension,
    GST/VAT, self-employment tax and quarterly instalments.
 4. **Salary packaging optimiser** – salary sacrifice, novated leases, 401(k)/RRSP/ISA, contribution caps,
