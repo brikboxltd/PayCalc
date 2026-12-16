@@ -9,3 +9,4 @@ jobs:
         with: { node-version: 20 }
       - run: node test/calc.test.js
       - run: node test/crosscheck.test.js
+      - run: node test/payslip.test.js

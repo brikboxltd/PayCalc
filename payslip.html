@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayCalc payslip checker (Australia)</title>
+<meta name="description" content="Free Australian payslip checker. Enter your payslip and see whether tax withheld, super guarantee and award minimum pay (retail, hospitality, clerks) look right. Runs in your browser; nothing is sent anywhere.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0a0a0a,#eef7f2);--mute:light-dark(#555,#9fb8ab);--em:#00a86b;--emd:light-dark(#00a86b,#00704a);--pink:light-dark(#ffd6e0,#3a1d26);--field:light-dark(#fff,#0b2218);--ok:light-dark(#00704a,#5fe0a8);--warn:light-dark(#8a5a00,#ffcf66);--bad:light-dark(#b0123f,#ff8fae)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:18px;border-bottom:2px solid var(--ink)}
+header b{font-size:26px;font-weight:800;letter-spacing:-.02em}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{text-decoration:none;font-weight:500;padding-block:10px}
+nav a[aria-current]{border-bottom:3px solid var(--em)}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;margin:0 0 14px;font-weight:800}
+.lead{margin:0 0 8px;color:var(--mute);max-width:60ch}
+.priv{display:inline-block;margin:6px 0 0;padding:6px 10px;background:var(--pink);font-size:14px;font-weight:500}
+.top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border-bottom:2px solid var(--ink)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 26px;padding:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px 16px}
+legend{font-weight:800;font-size:18px;padding:0 8px 0 0}
+fieldset p{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500;align-content:end}
+label.wide{grid-column:1/-1}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:2px solid var(--ink);border-radius:0;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+label.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--em)}
+.hours{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+.res{background:var(--emd);color:#fff}
+.res a{color:#fff}
+.verdict{font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.08;letter-spacing:-.02em;margin:0 0 10px}
+.res .sub{margin:0 0 22px;opacity:.95}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.checks li{background:var(--bg);color:var(--ink);padding:14px 16px;border-left:8px solid var(--c)}
+.checks .h{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.checks b{font-size:18px}
+.badge{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.checks p{margin:6px 0 0;font-size:15px}
+.fig{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.fig strong{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:12em}
+thead th{font-size:14px;border-bottom:2px solid var(--ink)}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.pink{background:var(--pink)}
+.notes{color:var(--mute);font-size:14px;max-width:75ch}
+.notes li{margin-bottom:4px}
+.pro{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pro div{border:2px solid var(--ink);padding:14px;background:var(--bg)}
+.pro b{display:block;margin-bottom:4px}
+footer{border-top:2px solid var(--ink);color:var(--mute);font-size:14px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0"><header class="wrap"><b>PayCalc</b>
+  <nav><a href="index.html">Take-home calculator</a><a href="payslip.html" aria-current="page">Payslip checker</a></nav></header></div>
+
+<section class="top">
+  <div class="band">
+    <div class="wrap" style="max-width:680px;margin-inline:auto 0">
+      <h1>Is your payslip right?</h1>
+      <p class="lead">Copy the figures from your Australian payslip. We check the tax withheld, your super, and, if you are on an award, whether you were paid at least the minimum for your hours.</p>
+      <p class="priv">Private: the checks run on your device. Nothing you type is sent or saved.</p>
+      <div class="btns" style="margin-top:18px"><button type="button" id="example">Try an example</button><button type="button" id="clear">Clear</button></div>
+
+      <form id="f" autocomplete="off">
+        <fieldset>
+          <legend>1. From your payslip</legend>
+          <label>Pay period<select id="period"><option value="week">Weekly</option><option value="fortnight">Fortnightly</option><option value="month">Monthly</option></select></label>
+          <label>Gross pay<input id="gross" type="number" inputmode="decimal" min="0" step="any" placeholder="before tax"></label>
+          <label>Tax withheld (PAYG)<input id="tax" type="number" inputmode="decimal" min="0" step="any"></label>
+          <label>Super (employer)<input id="superPaid" type="number" inputmode="decimal" min="0" step="any" placeholder="super guarantee"></label>
+          <label>Overtime pay in gross<input id="overtimePay" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label>Allowances or bonus in gross<input id="otherPay" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label>Salary sacrifice to super<input id="sacrifice" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label>Other deductions<input id="deductions" type="number" inputmode="decimal" min="0" step="any" placeholder="after tax, e.g. union fees"></label>
+          <label>Net pay<input id="net" type="number" inputmode="decimal" min="0" step="any" placeholder="paid into your account"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>2. Your tax details</legend>
+          <label>Residency<select id="residency"><option value="resident">Australian resident</option><option value="foreign">Foreign resident</option><option value="whm">Working holiday maker</option></select></label>
+          <label class="chk"><input type="checkbox" id="taxFree" checked>Claimed the tax-free threshold with this employer</label>
+          <label class="chk"><input type="checkbox" id="help">HELP or other study loan</label>
+          <label class="chk"><input type="checkbox" id="tfn" checked>Gave this employer my TFN</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Your award (optional)</legend>
+          <p>Not sure? Look for "award" or "classification" on your payslip or contract, or use Fair Work's <a href="https://calculate.fairwork.gov.au/findyouraward" rel="noopener" target="_blank">find my award</a>.</p>
+          <label>Award<select id="award"><option value="">Not on an award / not sure</option></select></label>
+          <label id="clsWrap">Classification<select id="classification"></select></label>
+          <label id="empWrap">Employment<select id="employment"><option value="ft">Full-time</option><option value="pt">Part-time</option><option value="casual">Casual</option></select></label>
+          <label id="ageWrap">Age<select id="junior"></select></label>
+          <label id="rateWrap">Ordinary hourly rate on payslip<input id="rate" type="number" inputmode="decimal" min="0" step="any" placeholder="optional"></label>
+          <div class="hours" id="hours"></div>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+
+  <div class="band res" aria-live="polite">
+    <div class="wrap" style="max-width:560px;margin-inline:0 auto">
+      <p class="verdict" id="verdict">Enter your payslip to start.</p>
+      <p class="sub" id="sub">Each check below shows what we expected and what your payslip says.</p>
+      <ul class="checks" id="checks"></ul>
+      <p class="sub" id="next" style="margin-top:22px" hidden>If something looks wrong, check the figures you typed, then talk to your payroll team. Free help: the <a href="https://www.fairwork.gov.au/" rel="noopener" target="_blank">Fair Work Ombudsman</a> for pay and the <a href="https://www.ato.gov.au/unpaidsuper" rel="noopener" target="_blank">ATO</a> for unpaid super.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="awardBand" hidden>
+  <div class="wrap grid2">
+    <div>
+      <h2>Award minimum for your hours</h2>
+      <div class="scroll"><table id="awardTbl"></table></div>
+    </div>
+    <div>
+      <h2>How we checked</h2>
+      <ul class="notes" id="how"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band pink">
+  <div class="wrap">
+    <h2>Coming in PayCalc Pro</h2>
+    <p class="lead" style="color:inherit">The checker stays free. These extras are planned for a paid plan.</p>
+    <div class="pro">
+      <div><b>Upload a payslip</b>Photo or PDF in, figures filled in for you.</div>
+      <div><b>Payslip history</b>Track every pay, catch missed super across the year, and see underpayments add up.</div>
+      <div><b>Roster in, pay out</b>Enter shift start and end times and we split them into penalty and overtime hours.</div>
+      <div><b>Back-pay letter</b>A clear, polite letter to payroll listing what is owed and why.</div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What this covers</h2>
+    <ul class="notes" id="notes">
+      <li>Tax withheld uses the ATO's <a href="https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-1-statement-of-formulas-for-calculating-amounts-to-be-withheld" rel="noopener" target="_blank">Schedule 1 formulas</a> for 2026–27 (pays from 1 July 2026). It does not yet check the extra withheld for study loans, working holiday makers, Medicare exemptions or tax offsets you have asked to be applied in your pay.</li>
+      <li>Super guarantee is 12% of ordinary time earnings. Overtime is not ordinary time earnings, so it is left out. Since 1 July 2026 employers pay super with each pay (<a href="https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-on-payday" rel="noopener" target="_blank">Payday Super</a>).</li>
+      <li>Award rates are the minimums from 1 July 2026 for the General Retail Industry Award (MA000004), the Hospitality Industry (General) Award (MA000009) and the Clerks—Private Sector Award (MA000002), taken from the award text published by the <a href="https://www.fairwork.gov.au/pay-and-wages/minimum-wages/pay-guides" rel="noopener" target="_blank">Fair Work Ombudsman</a>. Allowances, split shifts, minimum engagements, and junior and apprentice rates other than those listed are not checked.</li>
+      <li>Paid above the award? An employer can pay a higher flat rate instead of separate penalties, as long as you end up with at least the award amount. That is why we compare the total pay for your hours, not each line.</li>
+    </ul>
+  </div>
+</section>
+<footer class="band" style="padding-block:20px"><div class="wrap">PayCalc gives estimates for general information only. It is not legal, tax or financial advice. Your enterprise agreement, contract or circumstances can change what you are owed. Confirm with your employer, the Fair Work Ombudsman or the ATO.</div></footer>
+
+<script src="src/engine.js"></script>
+<script src="src/au/awards.js"></script>
+<script src="src/au/payslip.js"></script>
+<script>
+{
+const P = window.PayCalc, AW = P.awards.au, CK = P.payslip.au, $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (m) => '&#' + m.charCodeAt(0) + ';');
+const money = (n) => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(n);
+const STATUS = { ok: ['Looks right', 'var(--ok)'], warn: ['Check this', 'var(--warn)'], fail: ['Looks wrong', 'var(--bad)'], info: ['Note', 'var(--mute)'] };
+const NUMS = ['gross', 'tax', 'superPaid', 'overtimePay', 'otherPay', 'sacrifice', 'deductions', 'net', 'rate'];
+let hoursState = {};
+
+$('award').innerHTML += Object.entries(AW).map(([k, a]) => `<option value="${k}">${esc(a.name)}</option>`).join('');
+
+function fillAward() {
+  const a = AW[$('award').value];
+  for (const id of ['clsWrap', 'empWrap', 'ageWrap', 'rateWrap']) $(id).hidden = !a;
+  if (!a) { $('hours').innerHTML = ''; return; }
+  const cls = $('classification').value, jr = $('junior').value;
+  $('classification').innerHTML = a.classes.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  if (a.classes.some((c) => c[0] === cls)) $('classification').value = cls;
+  $('junior').innerHTML = '<option value="">21 or over</option>' + a.juniors.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  if (a.juniors.some((j) => j[0] === jr)) $('junior').value = jr;
+  $('hours').innerHTML = a.lines.map((l) => `<label>${esc(l.label)} (hours)<input type="number" inputmode="decimal" min="0" step="any" data-line="${l.id}" value="${esc(hoursState[l.id] ?? '')}"></label>`).join('');
+}
+
+function read() {
+  const v = (id) => $(id).value;
+  const p = { period: v('period'), residency: v('residency'), taxFree: $('taxFree').checked, help: $('help').checked, tfn: $('tfn').checked };
+  for (const k of NUMS) if (k !== 'rate') p[k] = v(k);
+  if (v('award')) {
+    hoursState = {};
+    for (const el of $('hours').querySelectorAll('input[data-line]')) if (el.value) hoursState[el.dataset.line] = +el.value;
+    p.award = { id: v('award'), classification: v('classification'), employment: v('employment'), junior: v('junior') || null, rate: v('rate'), hours: hoursState };
+  }
+  return p;
+}
+
+function render() {
+  const p = read();
+  if (!(+p.gross > 0)) {
+    $('verdict').textContent = 'Enter your payslip to start.';
+    $('sub').textContent = 'Each check below shows what we expected and what your payslip says.';
+    $('checks').innerHTML = ''; $('next').hidden = true; $('awardBand').hidden = true;
+    return;
+  }
+  const r = CK.check(p);
+  const bad = r.checks.filter((c) => c.status === 'fail').length, warn = r.checks.filter((c) => c.status === 'warn').length;
+  $('verdict').textContent = !r.checks.length ? 'Add the tax and super from your payslip.'
+    : bad ? `${bad} thing${bad > 1 ? 's' : ''} look${bad > 1 ? '' : 's'} wrong` : warn ? 'Mostly right, one thing to check' : 'Your payslip looks right';
+  $('sub').textContent = r.checks.length ? `We ran ${r.checks.length} check${r.checks.length > 1 ? 's' : ''} on this ${p.period === 'week' ? 'weekly' : p.period === 'fortnight' ? 'fortnightly' : 'monthly'} pay.` : 'The more you fill in, the more we can check.';
+  $('next').hidden = !(bad || warn);
+  $('checks').innerHTML = r.checks.map((c) => {
+    const [word, col] = STATUS[c.status];
+    const fig = c.expected != null ? `<div class="fig"><span>Expected <strong>${money(c.expected)}</strong></span><span>Payslip <strong>${money(c.actual)}</strong></span></div>` : '';
+    return `<li style="--c:${col}"><div class="h"><b>${esc(c.title)}</b><span class="badge">${word}</span></div><p>${esc(c.detail)}</p>${fig}</li>`;
+  }).join('');
+
+  const a = r.award;
+  $('awardBand').hidden = !a;
+  if (a) {
+    $('awardTbl').innerHTML = `<thead><tr><th>Hours worked</th><th>Hours</th><th>Rate</th><th>Minimum</th></tr></thead><tbody>` +
+      (a.rows.length ? a.rows.map((x) => `<tr><td>${esc(x.label)} <small>(${x.pct}%)</small></td><td>${x.hours}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td></tr>`).join('')
+        : '<tr><td colspan="4">Enter your hours in step 3 to see the minimum.</td></tr>') +
+      (a.rows.length ? `<tr class="tot"><td>Award minimum</td><td></td><td></td><td>${money(a.total)}</td></tr>` : '') + '</tbody>';
+    const verified = new Date(a.award.verified + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('how').innerHTML = [
+      `${esc(a.award.name)} [${a.award.code}], rates from 1 July 2026. Checked against <a href="${a.award.url}" rel="noopener" target="_blank">the award text</a> on ${esc(verified)}.`,
+      esc(a.award.clauses),
+      p.award.employment === 'casual' ? 'Casual rates include the 25% casual loading.' : 'Part-time and full-time employees get the same rates.',
+      `Your ordinary minimum is ${money(a.ordinaryRate)} an hour. Pay for your hours is gross pay less allowances and bonus.`,
+      'Your enterprise agreement, if you have one, replaces the award and is not checked here.',
+    ].map((t) => `<li>${t}</li>`).join('');
+  }
+}
+
+function example() {
+  const set = { period: 'week', gross: '1040.00', tax: '150', superPaid: '112.80', overtimePay: '', otherPay: '', sacrifice: '', deductions: '', net: '890.00', rate: '30.00' };
+  for (const [k, v] of Object.entries(set)) $(k).value = v;
+  $('residency').value = 'resident'; $('taxFree').checked = true; $('help').checked = false; $('tfn').checked = true;
+  $('award').value = 'retail'; hoursState = { ord: 24, sat: 4, sun: 4 }; fillAward();
+  $('classification').value = 'l1'; $('employment').value = 'casual'; $('junior').value = '';
+  render();
+}
+
+fillAward(); render();
+$('f').addEventListener('input', (e) => { if (e.target.id === 'award') fillAward(); render(); });
+$('f').addEventListener('submit', (e) => e.preventDefault());
+$('example').addEventListener('click', example);
+$('clear').addEventListener('click', () => { $('f').reset(); hoursState = {}; fillAward(); render(); });
+}
+</script>
+</body>
+</html>

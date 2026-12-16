@@ -3,5 +3,5 @@
   "version": "0.1.0",
   "private": true,
   "description": "Free multi-country take-home pay calculator",
-  "scripts": { "test": "node test/calc.test.js", "start": "python3 -m http.server 8000" }
+  "scripts": { "test": "node test/calc.test.js && node test/payslip.test.js", "start": "python3 -m http.server 8000" }
 }
